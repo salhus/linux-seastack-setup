@@ -6,7 +6,7 @@
 # Usage: 50_chrono_dev_main.sh [dev|main|both]   (default: both)
 . "$(dirname "$0")/common.sh"
 WHICH=${1:-both}
-VSG=$HOME/Packages/vsg
+VSG=$HOME/Packages/vsg      # global SDK (newest); chrono10 uses vsg-chrono10
 unset CXXFLAGS
 source_ros
 

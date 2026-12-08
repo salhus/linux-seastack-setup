@@ -25,6 +25,9 @@ export VSG_FILE_PATH=${CHRONO_DATA_DIR%/}
 # Chrono v10 is built portable (CH_USE_SIMD=OFF, EIGEN_MAX_ALIGN_BYTES=16)
 # to match SEAStack::Core. Do NOT add -march=native (see SEA-Stack BUILD_CHRONO.md).
 
+# Chrono 10 needs VSG 1.1.11 (bootstrap/10_vsg.sh); it must win over the global ~/Packages/vsg.
+_env_prepend CMAKE_PREFIX_PATH "$HOME/Packages/vsg-chrono10"
+_env_prepend LD_LIBRARY_PATH   "$HOME/Packages/vsg-chrono10/lib"
 _env_prepend CMAKE_PREFIX_PATH "$CHRONO_ROOT"
 _env_prepend LD_LIBRARY_PATH   "$CHRONO_ROOT/lib"
 

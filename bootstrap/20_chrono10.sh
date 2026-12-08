@@ -6,9 +6,12 @@
 # Modules match the lab machine: HDF5, OpenMP, Parsers (URDF via ROS urdfdom), ROS, VSG.
 . "$(dirname "$0")/common.sh"
 CH=$HOME/project-chrono_v10
-VSG=$HOME/Packages/vsg
+VSG=$HOME/Packages/vsg-chrono10
 [ -f "$VSG/lib/cmake/vsg/vsgConfig.cmake" ] || die "run 10_vsg.sh first"
 unset CXXFLAGS
+# Pinned VSG first, so transitive find_dependency() calls never pick up the global (newer) SDK.
+export CMAKE_PREFIX_PATH="$VSG${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+export LD_LIBRARY_PATH="$VSG/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 clone https://github.com/projectchrono/chrono "$CH/source" 10.0.0
 clone https://github.com/projectchrono/chrono_ros_interfaces "$CH/chrono_ros_interfaces"
@@ -18,6 +21,12 @@ say "chrono_ros_interfaces"
 (cd "$CH/chrono_ros_interfaces" && colcon build)
 set +u; . "$CH/chrono_ros_interfaces/install/setup.bash"; set -u
 
+# A cache configured against the global VSG keeps stale *_DIR entries (assimp, draco, ...);
+# drop it. Object files stay, so only VSG-dependent targets recompile.
+if grep -qs "Packages/vsg/" "$CH/build_portable/CMakeCache.txt"; then
+  say "build_portable was configured against ~/Packages/vsg — resetting CMake cache"
+  rm -f "$CH/build_portable/CMakeCache.txt"
+fi
 say "configure Chrono (jobs=$JOBS)"
 cmake -S "$CH/source" -B "$CH/build_portable" -G "Unix Makefiles" \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$CH/install" \

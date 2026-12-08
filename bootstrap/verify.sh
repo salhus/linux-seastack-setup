@@ -9,7 +9,9 @@ CH=$HOME/project-chrono_v10/install
 SS=$HOME/SEA-Stack
 
 echo "== toolchain"
-[ -f "$HOME/Packages/vsg/lib/cmake/vsg/vsgConfig.cmake" ] && pass "VSG" || fail "VSG (~/Packages/vsg)"
+[ -f "$HOME/Packages/vsg/lib/cmake/vsg/vsgConfig.cmake" ] && pass "VSG global (~/Packages/vsg)" || skip "VSG global (~/Packages/vsg, only for chrono-main/dev)"
+grep -qs 'PACKAGE_VERSION "1.1.11"' "$HOME/Packages/vsg-chrono10/lib/cmake/vsg/vsgConfigVersion.cmake" \
+  && pass "VSG 1.1.11 for chrono10" || fail "VSG 1.1.11 (~/Packages/vsg-chrono10, stage 10)"
 if [ -f "$CH/lib/cmake/Chrono/ChronoConfig.cmake" ]; then
   grep -q "march=native" "$CH"/lib/cmake/Chrono/*.cmake && fail "chrono10 exports -march=native" || pass "chrono10 portable"
 else fail "chrono10 install"; fi
@@ -29,6 +31,10 @@ for a in chrono10 chrono-dev chrono-main seastack; do
 done
 out=$(bash -c 'set +u; . ~/env/chrono10.sh; . ~/env/seastack.sh; echo "F=$CHRONO_FLAVOR S=${SEAStack_DIR:-}"' 2>&1 | tail -1)
 case $out in "F=v10 S=$SS/install"*) pass "chrono10 && seastack";; *) fail "chrono10 && seastack: $out";; esac
+if [ -f "$CH/lib/libChrono_vsg.so" ]; then
+  bash -c 'set +u; . ~/env/chrono10.sh >/dev/null 2>&1; ldd '"$CH"'/lib/libChrono_vsg.so' | grep -q "vsg-chrono10/lib/libvsg" \
+    && pass "chrono10 loads VSG 1.1.11" || fail "chrono10 loads the wrong libvsg (check LD_LIBRARY_PATH)"
+fi
 
 echo "== projects"
 P=$HOME/projects

@@ -92,10 +92,15 @@ alias chrono10='source ~/env/chrono10.sh'         # v10 install — SEA-Stack AB
 alias seastack='source ~/env/seastack.sh'         # SEA-Stack (needs chrono10)
 ```
 
-**VSG is global, not per-flavor.** It is Chrono-independent and shared by every
-flavor, so it lives here rather than in any `~/env/` script, and `_chrono_reset`
-does not touch it. That is why VSG survives flavor switches — and why a broken
-VSG path breaks all flavors at once.
+**VSG: one global SDK, plus a pinned copy for chrono10.** The newest VSG in
+`~/Packages/vsg` is global (set here, untouched by `_chrono_reset`) and serves
+`chrono-main` / `chrono-dev`. Chrono 10.0.0 does not compile against VSG ≥ 1.1.15
+(`vsg::Data::Layout` was removed), while Chrono main requires 1.1.15 — so
+`chrono10.sh` prepends `~/Packages/vsg-chrono10` (VSG 1.1.11, built by
+`bootstrap/10_vsg.sh`; a symlink to `~/Packages/vsg` on machines where that is
+already 1.1.11). Prepending wins over the global entry, and `_chrono_reset`
+strips it when switching away. SEA-Stack and every project built under
+`chrono10` therefore link VSG 1.1.11.
 
 **Every alias uses `source`.** Running a script as a subprocess would change the
 subprocess's environment and then discard it. If invoking by path, use

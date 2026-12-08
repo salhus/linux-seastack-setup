@@ -32,7 +32,7 @@ _env_strip() {
 # _chrono_reset — clear any previously-sourced Chrono flavor.
 _chrono_reset() {
   local _p
-  for _p in project-chrono_v10 project-chrono_sh project-chrono; do
+  for _p in project-chrono_v10 project-chrono_sh project-chrono Packages/vsg-chrono10; do
     _env_strip CMAKE_PREFIX_PATH "$_p"
     _env_strip LD_LIBRARY_PATH   "$_p"
   done

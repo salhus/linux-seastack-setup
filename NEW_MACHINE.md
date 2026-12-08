@@ -8,7 +8,8 @@ Every stage is re-runnable: finished steps are detected and skipped.
 
 ```
 ~/env/                       this repo (git clone) — chrono10 / chrono-dev / chrono-main / seastack
-~/Packages/vsg/              VSG SDK (shared by every Chrono flavor)
+~/Packages/vsg/              VSG SDK, newest (global in ~/.bashrc) → chrono-main / chrono-dev
+~/Packages/vsg-chrono10/     VSG 1.1.11 pinned for Chrono 10 → chrono10 (symlink to vsg/ if that is 1.1.11)
 ~/project-chrono_v10/        Chrono 10.0.0, portable  → chrono10   (SEA-Stack ABI)
   source/ chrono_ros_interfaces/ build_portable/ install/
 ~/SEA-Stack/                 v1.2.0-local (v1.2.0 + 079d37e)  → seastack
@@ -44,7 +45,7 @@ git clone https://github.com/salhus/linux-seastack-setup ~/env
 **Open a new terminal** (picks up ROS, VSG paths, and the aliases), then:
 
 ```bash
-~/env/bootstrap/10_vsg.sh            # VSG SDK → ~/Packages/vsg
+~/env/bootstrap/10_vsg.sh            # VSG 1.1.11 → ~/Packages/vsg-chrono10
 ~/env/bootstrap/20_chrono10.sh       # Chrono 10 portable → ~/project-chrono_v10/install
 ~/env/bootstrap/30_seastack.sh       # SEA-Stack v1.2.0-local → ~/SEA-Stack/install (+ regression)
 ~/env/bootstrap/40_projects.sh       # clone ~/projects, build cpp-vgoswec + both HIL workspaces
@@ -58,7 +59,7 @@ To only clone the projects (no builds): `CLONE_ONLY=1 ~/env/bootstrap/40_project
 
 | Stage | What it pins | Pass signal |
 |-------|--------------|-------------|
-| 10 | VSG 1.1.11 via Chrono 10's `buildVSG.sh` (Release only) | `~/Packages/vsg/lib/cmake/vsg/vsgConfig.cmake` |
+| 10 | VSG 1.1.11 via Chrono 10's `buildVSG.sh` (Release only) into `~/Packages/vsg-chrono10`; symlinked if `~/Packages/vsg` is already 1.1.11 | `vsg-chrono10/.../vsgConfigVersion.cmake` = 1.1.11 |
 | 20 | Chrono `10.0.0`, `CH_USE_SIMD=OFF`, `EIGEN_MAX_ALIGN_BYTES=16`; HDF5, OpenMP, Parsers, ROS, VSG | "Chrono v10 portable OK" (fails if `-march=native` leaks) |
 | 30 | SEA-Stack `v1.2.0` + `079d37e`, `--demos --vsg` | sphere decay final heave **−1.998838** (lab reference) |
 | 40 | `~/projects` clones; `cpp-vgoswec` (RelWithDebInfo) + `ctest`; both HIL `colcon build --symlink-install` | `100% tests passed`; colcon `Summary: 5 packages finished` ×2 |

@@ -22,16 +22,8 @@ export CHRONO_DATA_DIR=$CHRONO_ROOT/share/chrono/data/
 # and the renderer segfaults on frame 1.
 export VSG_FILE_PATH=${CHRONO_DATA_DIR%/}
 
-# REQUIRED. Chrono v10 exports -march=native to consumers, giving them
-# EIGEN_MAX_ALIGN_BYTES=32. Anything sharing Eigen objects with Chrono-linked
-# code must match, or Eigen allocates with malloc and frees with
-# handmade_aligned_free -> heap-buffer-overflow. Bit us via
-# HydroData::GetInfAddedMassMatrix crossing into cpp-vgoswec.
-# Guarded so repeated sourcing does not append duplicates.
-case " ${CXXFLAGS:-} " in
-  *" -march=native "*) ;;
-  *) export CXXFLAGS="-march=native${CXXFLAGS:+ $CXXFLAGS}" ;;
-esac
+# Chrono v10 is built portable (CH_USE_SIMD=OFF, EIGEN_MAX_ALIGN_BYTES=16)
+# to match SEAStack::Core. Do NOT add -march=native (see SEA-Stack BUILD_CHRONO.md).
 
 _env_prepend CMAKE_PREFIX_PATH "$CHRONO_ROOT"
 _env_prepend LD_LIBRARY_PATH   "$CHRONO_ROOT/lib"

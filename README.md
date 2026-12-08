@@ -251,12 +251,23 @@ independently and does not call `_chrono_reset`, so `chrono-dev` followed by
 
 ## Open questions
 
-**`CH_USE_SIMD`.** Several older comments claimed SEA-Stack requires Chrono built
-with `CH_USE_SIMD=OFF`. The current v10 build has **SIMD ON** with
-`-march=native`, and the full stack — Chrono, SEA-Stack (226 targets),
-`cpp-vgoswec`, and the HIL workspace — builds and runs. The comments now reflect
-that. If the `OFF` requirement was ever real, this is wrong; confirm against
-SEA-Stack's own build config.
+**`CH_USE_SIMD` (resolved 2026-12-07).** The `OFF` requirement is real. SEA-Stack
+v1.0.0+ pins `EIGEN_MAX_ALIGN_BYTES=16` on `SEAStack::Core` (non-MSVC), so Chrono
+must be built with `CH_USE_SIMD=OFF` and
+`-DEIGEN_MAX_ALIGN_BYTES=16 -DEIGEN_MAX_STATIC_ALIGN_BYTES=16`, with no
+`-march=native` anywhere (see SEA-Stack `docs/build/BUILD_CHRONO.md`). The old
+native v10 build only worked because SEA-Stack was a pre-v1.0 beta. Chrono v10 was
+rebuilt portable into `~/project-chrono_v10/build_portable` -> `install` (old
+native install kept as `install_native_bak`); `chrono10.sh` no longer exports
+`-march=native`. SEA-Stack configure confirms with a `portable Eigen ABI` STATUS
+line (a WARNING means mismatch). Downstream projects (`cpp-vgoswec`, HIL
+workspace) need a clean rebuild after this change.
+
+**SEA-Stack v1.2.0 notes.**
+- `cmake --install` needs `patchelf` (`sudo apt install patchelf`); it bundles
+  Chrono/VSG `.so` copies into `install/lib`. Rebuild Chrono => re-install SEA-Stack.
+- v1.2.0 headless demos (`--no_gui`) spin forever in `UI::IsRunning`; fixed
+  upstream in `079d37e`. Local branch `v1.2.0-local` = v1.2.0 + that cherry-pick.
 
 **`chrono-main` is untested.** Configured by analogy with `chrono-dev`, never
 sourced. Run it once and check `CHRONO_FLAVOR` and `LD_LIBRARY_PATH` before

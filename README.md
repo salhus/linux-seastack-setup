@@ -3,6 +3,10 @@
 Chrono and SEA-Stack are sourced per-shell, like a ROS distro. One flavor at a
 time; switching cleans up after the previous one.
 
+**Setting up a new machine?** See [`NEW_MACHINE.md`](NEW_MACHINE.md) — staged
+`bootstrap/` scripts rebuild VSG, Chrono (all three flavors), SEA-Stack, and the
+`~/projects` tree, then `bootstrap/verify.sh` checks the result.
+
 ## Quick reference
 
 | Command | What it gives you |
@@ -50,21 +54,26 @@ prefixes *and* clears SEA-Stack.
 
 ## Files
 
+`~/env` is a git clone of this repo.
+
 ```
 ~/env/
 ├── _chrono_common.sh   # shared helpers — sourced by all four, not aliased
 ├── chrono10.sh         # chrono10
 ├── chrono-dev.sh       # chrono-dev
 ├── chrono-main.sh      # chrono-main
-└── seastack.sh         # seastack
+├── seastack.sh         # seastack
+├── NEW_MACHINE.md      # fresh-machine setup guide
+└── bootstrap/          # staged setup scripts (executed, not sourced) + bashrc.snippet
 ```
 
-All five are **sourced, never executed** — they modify the current shell.
+The five `.sh` files at the top level are **sourced, never executed** — they
+modify the current shell.
 
 ## Required `~/.bashrc` lines
 
 The scripts do nothing on their own. `~/.bashrc` must define the aliases and set
-up VSG:
+up VSG (`bootstrap/00_prereqs.sh` appends this block from `bootstrap/bashrc.snippet`):
 
 ```bash
 # Vulkan Scene Graph SDK (Chrono-independent)
@@ -136,8 +145,7 @@ fixes it. Only `chrono10` — or a rebuild — will.
 `chrono-dev` leaves exactly one Chrono path on `LD_LIBRARY_PATH`, with no v10
 remnant and no SEA-Stack. `chrono10` reverses it just as cleanly.
 
-**Re-sourcing is safe.** `-march=native` is added to `CXXFLAGS` only once, and
-path entries are never duplicated.
+**Re-sourcing is safe.** Path entries are never duplicated.
 
 ## Flavor layouts differ
 
@@ -163,16 +171,21 @@ against.
 | `CHRONO_ROOT` | Install or build root |
 | `CHRONO_DATA_DIR` | Chrono data folder |
 | `VSG_FILE_PATH` | **Must be the data dir itself, not `data/vsg`** — VSG resolves `vsg/fonts/...` relative to this. One level too deep → segfault on frame 1. |
-| `CXXFLAGS` | `-march=native` (v10 only) |
 | `SEAStack_DIR`, `SEASTACK_ROOT`, `SEASTACK_SOURCE_DIR` | SEA-Stack only |
 
-### The `-march=native` requirement (v10)
+### The Eigen ABI requirement (v10)
 
-Chrono v10 exports `-march=native` to consumers, giving them
-`EIGEN_MAX_ALIGN_BYTES=32`. Anything sharing Eigen objects with Chrono-linked
-code **must match**, or Eigen allocates with `malloc` and frees with
+Anything sharing Eigen objects with Chrono-linked code **must use the same
+alignment**, or Eigen allocates with `malloc` and frees with
 `handmade_aligned_free` → heap-buffer-overflow. This surfaced via
 `HydroData::GetInfAddedMassMatrix` crossing into `cpp-vgoswec`.
+
+SEA-Stack ≥ v1.0.0 pins `EIGEN_MAX_ALIGN_BYTES=16`, so Chrono v10 is built
+portable (`CH_USE_SIMD=OFF`, `-DEIGEN_MAX_ALIGN_BYTES=16
+-DEIGEN_MAX_STATIC_ALIGN_BYTES=16`) and nothing may add `-march=native`.
+`bootstrap/20_chrono10.sh` fails if the installed Chrono exports it. (Before
+2026-12-07 the opposite was true: native Chrono, `-march=native` exported via
+`CXXFLAGS`.)
 
 ## Rebuild cascade
 
@@ -239,6 +252,23 @@ Expect exactly one Chrono path, matching the reported flavor.
 so anything after it on the same paste is discarded. Run follow-up commands
 separately.
 
+## `~/projects` layout
+
+Same on every machine (`bootstrap/40_projects.sh` clones it):
+
+| Path | Repo | Shell setup |
+|------|------|-------------|
+| `work/cpp-vgoswec` | `salhus/cpp-vgoswec` | `chrono10 && seastack` |
+| `work/cpp-vgwec-paper` | `salhus/cpp-vgwec-paper` (private) | — |
+| `work/hil/Marine_Robotics_HIL_SEA-Stack` | `salhus/Marine_Robotics_HIL_SEA-Stack` | `chrono10 && seastack` |
+| `work/hil/Marine_Robotics_HIL_Project_Chrono_ROS2-Controls` | `salhus/Marine_Robotics_HIL_Project_Chrono_ROS2-Controls` | `chrono10` |
+| `training/Training_Log_Marine_Robotics` | `salhus/Training_Log_Marine_Robotics` (private) | — |
+| `tools/BEMRosetta` | `salhus/BEMRosetta` | — |
+| `tools/dave` | `cnicho35/dave` @ `ros2` | — |
+
+Lab-only, not under git: `work/actuators-module`, `work/vgoswec_runs`,
+`training/reps`, `training/ros2_ws`, `tools/upp`, `docs/general_documents`.
+
 ## Per-project note: `cpp-vgoswec`
 
 `chrono10 && seastack` alone is sufficient — configure, build, and run all
@@ -267,7 +297,12 @@ workspace) need a clean rebuild after this change.
 - `cmake --install` needs `patchelf` (`sudo apt install patchelf`); it bundles
   Chrono/VSG `.so` copies into `install/lib`. Rebuild Chrono => re-install SEA-Stack.
 - v1.2.0 headless demos (`--no_gui`) spin forever in `UI::IsRunning`; fixed
-  upstream in `079d37e`. Local branch `v1.2.0-local` = v1.2.0 + that cherry-pick.
+  upstream in `079d37e`. Local branch `v1.2.0-local` = v1.2.0 + that cherry-pick
+  (re-created by `bootstrap/30_seastack.sh`; not pushed anywhere).
+- `seastack_app_lib` (the new viewer, linked by `cpp-vgoswec`) is static and
+  build-tree only; consumers must link its deps after it (`SEAStack::ChronoAdapter`,
+  `Chrono::Chrono_parsers`, `SEAStack::VizCore`, X11) and find Chrono with
+  `COMPONENTS Parsers` before SEA-Stack.
 
 **`chrono-main` is untested.** Configured by analogy with `chrono-dev`, never
 sourced. Run it once and check `CHRONO_FLAVOR` and `LD_LIBRARY_PATH` before

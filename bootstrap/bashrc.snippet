@@ -1,0 +1,14 @@
+
+# ── linux-seastack-setup bashrc (from ~/env/bootstrap/bashrc.snippet) ─────────
+source /opt/ros/jazzy/setup.bash
+alias ros2ws='source install/setup.bash'
+
+# Vulkan Scene Graph SDK (Chrono-independent, shared by every flavor)
+export CMAKE_PREFIX_PATH=$HOME/Packages/vsg:$CMAKE_PREFIX_PATH
+export LD_LIBRARY_PATH=$HOME/Packages/vsg/lib:$LD_LIBRARY_PATH
+
+# Toolchain environments — source one per shell (like a ROS distro)
+alias chrono-main='source ~/env/chrono-main.sh'   # upstream main, rolling
+alias chrono-dev='source ~/env/chrono-dev.sh'     # personal dev branch
+alias chrono10='source ~/env/chrono10.sh'         # v10 install — SEA-Stack ABI
+alias seastack='source ~/env/seastack.sh'         # SEA-Stack (needs chrono10)

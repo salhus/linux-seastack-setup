@@ -26,6 +26,10 @@ see Troubleshooting.
 > **Verified 2026-09-17:** `chrono10`, `chrono-dev`, and `seastack` were tested
 > in both directions, including a deliberate mismatch and recovery.
 > `chrono-main` has not been exercised.
+>
+> **Re-verified 2026-12-07** after the portable rebuild + SEA-Stack v1.2.0-local:
+> `bootstrap/verify.sh` → ALL PASS on the lab machine (aliases, env switching,
+> all `~/projects` clones and builds).
 
 ## Why this exists
 

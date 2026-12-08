@@ -18,10 +18,13 @@ if ! dpkg -s ros2-apt-source >/dev/null 2>&1; then
 fi
 
 say "apt packages"
+# liburdfdom-model4.0: SEA-Stack's install bundles run_seastack's deps by searching ldconfig;
+# Chrono links ROS's urdfdom (/opt/ros, not in ldconfig), so a system copy must exist.
 sudo apt-get install -y \
   build-essential cmake ninja-build git git-lfs wget unzip patchelf gh can-utils \
   libeigen3-dev libhdf5-dev libgtest-dev libx11-dev libxcb1-dev \
   libvulkan-dev vulkan-tools mesa-vulkan-drivers \
+  liburdfdom-model4.0 \
   ros-jazzy-desktop ros-jazzy-ros2-control ros-jazzy-ros2-controllers \
   ros-jazzy-joint-state-broadcaster ros-jazzy-xacro \
   ros-jazzy-plotjuggler-ros ros-jazzy-rqt-reconfigure \
